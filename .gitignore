@@ -1,0 +1,13 @@
+# Python / virtualenv
+.venv/
+venv/
+env/
+__pycache__/
+
+db.sqlite3
+.DS_Store
+
+# Secrets
+.env
+.env.*
+!.env.example
