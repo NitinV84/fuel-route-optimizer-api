@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import logging
+
 from django.conf import settings
 from rest_framework import status
 from rest_framework.response import Response
@@ -14,6 +16,10 @@ from routing.services.fuel_optimizer import (
 from routing.services.geocoder import GeocodeError, geocode_place
 from routing.services.route_client import OsrmRouteClient, RouteClientError
 from routing.services.station_selector import find_stations_along_route
+from routing.validators import are_same_location, validate_usa_coordinates
+from stations.models import FuelStation
+
+logger = logging.getLogger(__name__)
 
 
 class HealthView(APIView):
@@ -21,7 +27,14 @@ class HealthView(APIView):
     permission_classes = []
 
     def get(self, request):
-        return Response({"status": "ok", "service": "fuel-route-optimizer-api"})
+        geocoded_count = FuelStation.objects.filter(geocoded=True).count()
+        return Response(
+            {
+                "status": "ok",
+                "service": "fuel-route-optimizer-api",
+                "geocoded_stations": geocoded_count,
+            }
+        )
 
 
 class RouteOptimizeView(APIView):
@@ -39,6 +52,17 @@ class RouteOptimizeView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
+        if not FuelStation.objects.filter(geocoded=True).exists():
+            return Response(
+                {
+                    "detail": (
+                        "No geocoded fuel stations available. "
+                        "Run: python manage.py geocode_stations"
+                    )
+                },
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
         external_calls = 0
         resolved = {}
 
@@ -54,11 +78,30 @@ class RouteOptimizeView(APIView):
                 else:
                     geo = geocode_place(point["query"])
                     external_calls += 1
+                    usa_error = validate_usa_coordinates(
+                        geo.latitude, geo.longitude, key
+                    )
+                    if usa_error:
+                        return Response(
+                            {"detail": usa_error},
+                            status=status.HTTP_400_BAD_REQUEST,
+                        )
                     resolved[key] = {
                         "lat": geo.latitude,
                         "lng": geo.longitude,
                         "label": geo.display_name,
                     }
+
+            if are_same_location(
+                resolved["start"]["lat"],
+                resolved["start"]["lng"],
+                resolved["finish"]["lat"],
+                resolved["finish"]["lng"],
+            ):
+                return Response(
+                    {"detail": "Start and finish cannot be the same location."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
             client = OsrmRouteClient()
             route = client.get_route(
@@ -109,4 +152,13 @@ class RouteOptimizeView(APIView):
         except RouteClientError as exc:
             return Response({"detail": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
         except FuelOptimizationError as exc:
-            return Response({"detail": str(exc)}, status=status.HTTP_422_UNPROCESSABLE_ENTITY)
+            return Response(
+                {"detail": str(exc)},
+                status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            )
+        except Exception:
+            logger.exception("Unexpected error in RouteOptimizeView")
+            return Response(
+                {"detail": "An unexpected error occurred. Please try again later."},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            )

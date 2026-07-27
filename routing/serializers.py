@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from routing.validators import validate_usa_coordinates
+
 
 class CoordinateSerializer(serializers.Serializer):
     lat = serializers.FloatField(min_value=-90, max_value=90)
@@ -28,10 +30,15 @@ class RouteRequestSerializer(serializers.Serializer):
         if isinstance(value, dict) and "lat" in value and "lng" in value:
             nested = CoordinateSerializer(data=value)
             nested.is_valid(raise_exception=True)
+            lat = nested.validated_data["lat"]
+            lng = nested.validated_data["lng"]
+            usa_error = validate_usa_coordinates(lat, lng, field_name)
+            if usa_error:
+                raise serializers.ValidationError({field_name: usa_error})
             return {
                 "type": "coords",
-                "lat": nested.validated_data["lat"],
-                "lng": nested.validated_data["lng"],
+                "lat": lat,
+                "lng": lng,
             }
 
         raise serializers.ValidationError(
@@ -45,4 +52,17 @@ class RouteRequestSerializer(serializers.Serializer):
     def validate(self, attrs):
         attrs["start"] = self._parse_point(attrs["start"], "start")
         attrs["finish"] = self._parse_point(attrs["finish"], "finish")
+
+        start = attrs["start"]
+        finish = attrs["finish"]
+        if (
+            start["type"] == "coords"
+            and finish["type"] == "coords"
+            and start["lat"] == finish["lat"]
+            and start["lng"] == finish["lng"]
+        ):
+            raise serializers.ValidationError(
+                {"finish": "Start and finish cannot be the same location."}
+            )
+
         return attrs
