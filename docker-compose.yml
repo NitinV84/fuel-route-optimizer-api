@@ -1,0 +1,17 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DJANGO_SECRET_KEY: docker-dev-secret-change-me
+      DJANGO_DEBUG: "true"
+      DJANGO_ALLOWED_HOSTS: "*"
+      ROUTE_CACHE_ENABLED: "true"
+      ROUTE_CACHE_TTL_SECONDS: "3600"
+      ROUTE_CORRIDOR_MILES: "20"
+    volumes:
+      - sqlite_data:/app/data_db
+
+volumes:
+  sqlite_data:

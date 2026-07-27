@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "django.contrib.messages",
     "django.contrib.staticfiles",
     "rest_framework",
+    "drf_spectacular",
     "stations",
     "routing",
 ]
@@ -68,7 +69,15 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
-        "NAME": BASE_DIR / "db.sqlite3",
+        "NAME": Path(os.getenv("DJANGO_DB_PATH", str(BASE_DIR / "db.sqlite3"))),
+    }
+}
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "fuel-route-cache",
+        "TIMEOUT": int(os.getenv("ROUTE_CACHE_TTL_SECONDS", "3600")),
     }
 }
 
@@ -85,6 +94,7 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -96,6 +106,18 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": [
         "rest_framework.parsers.JSONParser",
     ],
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Fuel Route Optimizer API",
+    "DESCRIPTION": (
+        "Plans a US driving route and suggests cost-effective fuel stops "
+        "using truck-stop retail prices. Prefer lat/lng inputs to keep "
+        "external routing calls to one OSRM request."
+    ),
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
 }
 
 VEHICLE_MAX_RANGE_MILES = 500
@@ -109,6 +131,11 @@ NOMINATIM_USER_AGENT = os.getenv(
     "NOMINATIM_USER_AGENT", "fuel-route-optimizer-api/1.0 (assessment)"
 )
 
-ROUTE_CORRIDOR_MILES = float(os.getenv("ROUTE_CORRIDOR_MILES", "10"))
+# City-centroid coords can sit farther from highway exits than street-level geocodes
+ROUTE_CORRIDOR_MILES = float(os.getenv("ROUTE_CORRIDOR_MILES", "20"))
+ROUTE_CACHE_TTL_SECONDS = int(os.getenv("ROUTE_CACHE_TTL_SECONDS", "3600"))
+ROUTE_CACHE_ENABLED = os.getenv("ROUTE_CACHE_ENABLED", "true").lower() == "true"
 
 FUEL_PRICES_CSV = BASE_DIR / "data" / "fuel-prices.csv"
+STATIONS_COORDINATES_FIXTURE = BASE_DIR / "data" / "stations_coordinates.json"
+US_CITIES_CSV = BASE_DIR / "data" / "us_cities.csv"

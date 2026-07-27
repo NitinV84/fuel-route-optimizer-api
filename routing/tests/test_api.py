@@ -1,7 +1,8 @@
 from decimal import Decimal
 from unittest.mock import patch
 
-from django.test import TestCase
+from django.core.cache import cache
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -10,8 +11,10 @@ from routing.services.route_client import RouteResult
 from stations.models import FuelStation
 
 
+@override_settings(ROUTE_CACHE_ENABLED=False)
 class RouteApiTests(TestCase):
     def setUp(self):
+        cache.clear()
         self.client = APIClient()
         self.url = reverse("route-optimize")
 
@@ -58,7 +61,7 @@ class RouteApiTests(TestCase):
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
-        self.assertIn("geocode_stations", response.data["detail"])
+        self.assertIn("load_station_coordinates", response.data["detail"])
 
     @patch("routing.views.OsrmRouteClient.get_route")
     def test_successful_route_with_geocoded_stations(self, mock_get_route):
