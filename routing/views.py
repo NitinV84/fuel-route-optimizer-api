@@ -15,6 +15,7 @@ from routing.services.fuel_optimizer import (
     plan_to_dict,
 )
 from routing.services.geocoder import GeocodeError, geocode_place
+from routing.services.geometry_utils import build_response_geometry
 from routing.services.route_cache import get_cached_route, set_cached_route
 from routing.services.route_client import OsrmRouteClient, RouteClientError
 from routing.services.station_selector import find_stations_along_route
@@ -156,6 +157,11 @@ class RouteOptimizeView(APIView):
                 f"%3B{resolved['finish']['lat']}%2C{resolved['finish']['lng']}"
             )
 
+            response_geometry = build_response_geometry(
+                route.coordinates,
+                max_points=settings.ROUTE_GEOMETRY_MAX_POINTS,
+            )
+
             payload = {
                 "start": resolved["start"],
                 "finish": resolved["finish"],
@@ -169,8 +175,11 @@ class RouteOptimizeView(APIView):
                 "fuel_stops": plan_payload["fuel_stops"],
                 "assumptions": plan_payload["assumptions"],
                 "route": {
-                    "geometry": route.geometry,
                     "map_url": map_url,
+                    "geometry": response_geometry,
+                    "geometry_simplified": True,
+                    "geometry_point_count": len(response_geometry["coordinates"]),
+                    "geometry_point_count_raw": len(route.coordinates),
                 },
                 "meta": {
                     "external_api_calls": external_calls,

@@ -213,3 +213,4 @@ ROUTE_CACHE_ENABLED=false
 - `total_fuel_cost` = money **spent at fuel stops** (not imputed cost of the starting tank)
 - Greedy cheapest-in-reach, fill-to-full strategy
 - Prefer **lat/lng** inputs so the live request makes **1** OSRM call (addresses can use up to 3 external calls)
+- Route map in the response uses a **simplified GeoJSON** (default max ~200 points) plus `map_url`; full OSRM polyline is used only internally for fuel-stop matching

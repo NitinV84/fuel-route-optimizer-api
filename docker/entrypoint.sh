@@ -1,7 +1,6 @@
 #!/bin/sh
 set -e
 
-# Persist SQLite on a mounted volume if present
 if [ -d /app/data_db ]; then
   export DJANGO_DB_PATH=/app/data_db/db.sqlite3
 fi

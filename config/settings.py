@@ -131,10 +131,10 @@ NOMINATIM_USER_AGENT = os.getenv(
     "NOMINATIM_USER_AGENT", "fuel-route-optimizer-api/1.0 (assessment)"
 )
 
-# City-centroid coords can sit farther from highway exits than street-level geocodes
 ROUTE_CORRIDOR_MILES = float(os.getenv("ROUTE_CORRIDOR_MILES", "20"))
 ROUTE_CACHE_TTL_SECONDS = int(os.getenv("ROUTE_CACHE_TTL_SECONDS", "3600"))
 ROUTE_CACHE_ENABLED = os.getenv("ROUTE_CACHE_ENABLED", "true").lower() == "true"
+ROUTE_GEOMETRY_MAX_POINTS = int(os.getenv("ROUTE_GEOMETRY_MAX_POINTS", "200"))
 
 FUEL_PRICES_CSV = BASE_DIR / "data" / "fuel-prices.csv"
 STATIONS_COORDINATES_FIXTURE = BASE_DIR / "data" / "stations_coordinates.json"

@@ -94,7 +94,7 @@ class Command(BaseCommand):
                     else:
                         failed += 1
                         status = "no-result"
-                except Exception as exc:  # noqa: BLE001 — log and continue batch
+                except Exception as exc:
                     failed += 1
                     status = f"error:{exc}"
 

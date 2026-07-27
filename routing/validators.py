@@ -2,13 +2,11 @@
 
 from __future__ import annotations
 
-# Continental US + Alaska + Hawaii (approximate bounding box)
 USA_LAT_MIN = 18.0
 USA_LAT_MAX = 72.0
 USA_LNG_MIN = -180.0
 USA_LNG_MAX = -65.0
 
-# Treat start/finish within this distance (miles) as the same location
 SAME_POINT_THRESHOLD_MILES = 0.1
 
 

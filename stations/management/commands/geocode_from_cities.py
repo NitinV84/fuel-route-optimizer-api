@@ -54,7 +54,6 @@ class Command(BaseCommand):
             reader = csv.DictReader(handle)
             for row in reader:
                 key = (_norm(row["CITY"]), row["STATE_CODE"].strip().upper())
-                # Prefer first occurrence; dataset is generally unique enough
                 if key not in lookup:
                     lookup[key] = (float(row["LATITUDE"]), float(row["LONGITUDE"]))
 
